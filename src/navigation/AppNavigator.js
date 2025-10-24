@@ -9,6 +9,7 @@ import PlaylistDetailScreen from '../screens/PlaylistDetailScreen';
 import LibraryScreen from '../screens/LibraryScreen';
 import GroupListScreen from '../screens/GroupListScreen'; // <-- IMPORT MỚI
 import GroupDetailScreen from '../screens/GroupDetailScreen'; // <-- IMPORT MỚI
+import HistoryScreen from '../screens/HistoryScreen'; 
 
 const Stack = createStackNavigator();
 

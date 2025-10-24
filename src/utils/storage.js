@@ -126,3 +126,31 @@ export const deletePlaylist = async (playlistId) => {
     const updatedPlaylists = playlists.filter(playlist => playlist.id !== playlistId);
     await savePlaylists(updatedPlaylists);
 };
+// =======================================================
+const HISTORY_KEY = 'my_music_app_history';
+
+// Lấy lịch sử nghe (mảng các ID bài hát)
+export const getHistory = async () => {
+    try {
+        const jsonValue = await AsyncStorage.getItem(HISTORY_KEY);
+        return jsonValue != null ? JSON.parse(jsonValue) : [];
+    } catch (e) { return []; }
+};
+
+// Thêm một bài hát vào lịch sử
+export const addSongToHistory = async (songId) => {
+    try {
+        let history = await getHistory();
+        // Xóa bài hát nếu đã có để đưa nó lên đầu
+        history = history.filter(id => id !== songId);
+        // Thêm bài hát mới vào đầu danh sách
+        history.unshift(songId);
+        // Giới hạn lịch sử, ví dụ 50 bài gần nhất
+        if (history.length > 50) {
+            history.pop();
+        }
+        await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    } catch (e) {
+        console.error("Lỗi khi lưu lịch sử:", e);
+    }
+};

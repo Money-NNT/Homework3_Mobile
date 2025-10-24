@@ -1,13 +1,13 @@
 // src/screens/PlayerScreen.js
 
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, Dimensions, Animated, StatusBar, ImageBackground, Modal } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, Dimensions, Animated, StatusBar, ImageBackground, Modal, Share } from 'react-native';
 import { SafeAreaView as SafeViewForContext } from 'react-native-safe-area-context';
 import { Audio } from 'expo-av';
 import { FontAwesome, MaterialIcons } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
 import { SONG_LIST } from '../constants/songs';
-import { addFavoriteSong, removeFavoriteSong, getFavoriteSongs, getPlaylists } from '../utils/storage';
+import { addFavoriteSong, removeFavoriteSong, getFavoriteSongs, getPlaylists, addSongToHistory } from '../utils/storage';
 import AddToPlaylistModal from '../components/AddToPlaylistModal';
 import LyricsModal from '../components/LyricsModal';
 import { getDownloadedSongs } from '../utils/downloadManager.js';
@@ -75,13 +75,78 @@ const PlayerScreen = ({ route, navigation }) => {
     }
   };
 
-  const getRandomIndex = () => { let randomIndex; do { randomIndex = Math.floor(Math.random() * SONG_LIST.length); } while (randomIndex === currentSongIndex && SONG_LIST.length > 1); return randomIndex; };
+  const handleShare = async () => {
+    if (!currentSong) return;
+    try {
+      const result = await Share.share({
+        message: `Nghe thử bài hát tuyệt vời này nhé: ${currentSong.title} - ${currentSong.artist}!`,
+      });
+      if (result.action === Share.sharedAction) {
+        if (result.activityType) { console.log(`Đã chia sẻ qua: ${result.activityType}`); } else { console.log('Đã chia sẻ!'); }
+      } else if (result.action === Share.dismissedAction) { console.log('Đã hủy chia sẻ.'); }
+    } catch (error) { alert(error.message); }
+  };
+
+  const getRandomIndex = () => {
+    if (SONG_LIST.length <= 1) return 0;
+    let randomIndex;
+    do {
+      randomIndex = Math.floor(Math.random() * SONG_LIST.length);
+    } while (randomIndex === currentSongIndex);
+    return randomIndex;
+  };
+
   const fadeOutArtwork = (callback) => { Animated.timing(artworkOpacity, { toValue: 0, duration: 200, useNativeDriver: true, }).start(() => { if (callback) callback(); }); };
   const fadeInArtwork = () => { Animated.timing(artworkOpacity, { toValue: 1, duration: 200, useNativeDriver: true, }).start(); };
-  const handleNext = () => { fadeOutArtwork(() => { if (shuffleMode) { setCurrentSongIndex(getRandomIndex()); } else { setCurrentSongIndex((currentSongIndex + 1) % SONG_LIST.length); } }); };
-  const handlePrevious = () => { if (positionMillis > 3000) { soundRef.current.replayAsync(); } else { fadeOutArtwork(() => { if (shuffleMode) { setCurrentSongIndex(getRandomIndex()); } else { setCurrentSongIndex((currentSongIndex - 1 + SONG_LIST.length) % SONG_LIST.length); } }); } };
+  
+  const changeSong = (newIndex) => {
+    fadeOutArtwork(() => {
+        setCurrentSongIndex(newIndex);
+    });
+  };
+
+  const handleNext = () => { 
+    if (shuffleMode) { 
+      changeSong(getRandomIndex()); 
+    } else { 
+      changeSong((currentSongIndex + 1) % SONG_LIST.length); 
+    } 
+  };
+  
+  const handlePrevious = () => { 
+    if (positionMillis > 3000) { 
+      soundRef.current.replayAsync(); 
+    } else { 
+      if (shuffleMode) { 
+        changeSong(getRandomIndex()); 
+      } else { 
+        changeSong((currentSongIndex - 1 + SONG_LIST.length) % SONG_LIST.length); 
+      } 
+    } 
+  };
+
   const onSeek = async (value) => { if (soundRef.current) { await soundRef.current.setPositionAsync(value); setPositionMillis(value); setIsSeeking(false); } };
-  useEffect(() => { const checkIsFavorite = async () => { const favorites = await getFavoriteSongs(); setIsFavorite(favorites.includes(currentSong.id)); }; checkIsFavorite(); playSound(currentSong); navigation.setOptions({ title: currentSong.title }); fadeInArtwork(); return () => { if (soundRef.current) { soundRef.current.unloadAsync(); } }; }, [currentSongIndex]);
+  
+  useEffect(() => { 
+    const setupSong = async () => {
+        const favorites = await getFavoriteSongs();
+        setIsFavorite(favorites.includes(currentSong.id));
+        playSound(currentSong);
+        navigation.setOptions({ title: currentSong.title });
+        fadeInArtwork();
+        if (currentSong) {
+            addSongToHistory(currentSong.id);
+        }
+    };
+    setupSong();
+
+    return () => { 
+      if (soundRef.current) { 
+        soundRef.current.unloadAsync(); 
+      } 
+    }; 
+  }, [currentSongIndex]);
+
   const handlePlayPause = async () => { if (!soundRef.current) return; if (isPlaying) { await soundRef.current.pauseAsync(); } else { await soundRef.current.playAsync(); } setIsPlaying(!isPlaying); };
   const handleToggleFavorite = async () => { if (isFavorite) { await removeFavoriteSong(currentSong.id); setIsFavorite(false); } else { await addFavoriteSong(currentSong.id); setIsFavorite(true); } };
   const handleToggleShuffle = () => { setShuffleMode(!shuffleMode); };
@@ -122,6 +187,9 @@ const PlayerScreen = ({ route, navigation }) => {
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => setVolumeModalVisible(true)}>
                     <MaterialIcons name="volume-up" size={28} color="rgba(255, 255, 255, 0.7)" />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={handleShare}>
+                    <MaterialIcons name="share" size={26} color="rgba(255, 255, 255, 0.7)" />
                 </TouchableOpacity>
                 <TouchableOpacity onPress={handleToggleFavorite}>
                     <FontAwesome 
@@ -215,7 +283,7 @@ const styles = StyleSheet.create({
   infoContainer: { width: '100%', alignItems: 'center' },
   title: { fontSize: 24, fontWeight: 'bold', color: '#fff', textAlign: 'center' },
   artist: { fontSize: 18, color: 'rgba(255, 255, 255, 0.7)', marginTop: 5 },
-  actionsContainer: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', width: '90%' },
+  actionsContainer: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', width: '100%' },
   progressContainer: { width: '90%' },
   slider: { width: '100%', height: 40 },
   timeContainer: { flexDirection: 'row', justifyContent: 'space-between', width: '100%' },

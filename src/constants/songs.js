@@ -7,7 +7,7 @@ export const SONG_LIST = [
       album: 'Bùi Trường Linh',
       genre: 'Nhạc trẻ',
       artwork: require('../assets/images/gio_thi.jpg'), // Sửa tên file ảnh
-      url: 'https://github.com/Money-NNT/Homework3_Mobile/raw/main/src/assets/audio/gio_thi.mp3',
+      url: 'https://github.com/Money-NNT/Homework3_Mobile/raw/refs/heads/main/src/assets/audio/Gi%E1%BB%9D-Th%C3%AC.wav',
     },
     {
       id: '2',
@@ -27,6 +27,7 @@ export const SONG_LIST = [
       artwork: require('../assets/images/havana.jpg'),
       url: 'https://github.com/Money-NNT/Homework3_Mobile/raw/refs/heads/main/src/assets/audio/havana.mp3',
       lyrics: require('../assets/lyrics/havana.lrc'), // <-- THÊM VÀO
+      isTopHit: true,
     },
     {
       id: '4',
@@ -36,7 +37,8 @@ export const SONG_LIST = [
       genre: 'Pop',
       artwork: require('../assets/images/shapeofyou.jpg'),
       url: 'https://github.com/Money-NNT/Homework3_Mobile/raw/refs/heads/main/src/assets/audio/shapeofyou.mp3',
-      lyrics: require('../assets/lyrics/shapeofyou.lrc'), // <-- THÊM VÀO
+      lyrics: require('../assets/lyrics/shapeofyou.lrc'), // <-- THÊM 
+      isTopHit: true,
     },
     {
       id: '5',
@@ -47,6 +49,7 @@ export const SONG_LIST = [
       artwork: require('../assets/images/the_life_of_a_howgirl.png'),
       url: 'https://github.com/Money-NNT/Homework3_Mobile/raw/refs/heads/main/src/assets/audio/The%20Fate%20of%20Ophelia.mp3',
       lyrics: require('../assets/lyrics/Taylor Swift - The Fate of Ophelia.lrc'),
+      isTopHit: true,
     },
     {
       id: '6',
